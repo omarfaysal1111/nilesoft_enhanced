@@ -6,8 +6,10 @@ import 'package:intl/intl.dart' as intl;
 import 'package:intl/intl.dart' as c;
 import 'package:nilesoft_erp/layers/domain/models/invoice_model.dart';
 import 'package:nilesoft_erp/layers/presentation/components/rect_button.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_print.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/home/bloc/home_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/home/home_page.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_receipts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
@@ -55,7 +57,7 @@ class PrintingScreen extends StatelessWidget {
                   pw.Text("اسم العميل: ${printingSalesHeadModel.clientName}",
                       style: pw.TextStyle(font: arabicFont)),
                   pw.Text(
-                      "تاريخ الفاتورة: ${intl.DateFormat('yyyy-MM-dd').format(DateTime.now())}",
+                      "تاريخ الفاتورة: ${printingSalesHeadModel.docDate ?? intl.DateFormat('yyyy-MM-dd').format(DateTime.now())}  ${intl.DateFormat('HH:mm:ss').format(DateTime.now())}",
                       style: pw.TextStyle(font: arabicFont)),
                   pw.SizedBox(height: 16),
                   // ignore: deprecated_member_use
@@ -145,32 +147,56 @@ class PrintingScreen extends StatelessWidget {
         onWillPop: () async => false,
         child: Scaffold(
           backgroundColor: Colors.white,
-          floatingActionButton: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              CustomButton(
-                onPressed: () async => await generateAndSharePdf(context),
-                text: ("مشاركة الفاتورة"),
-              ),
-              CustomButton(
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => BlocProvider(
-                        create: (context) => HomeBloc(),
-                        child: const HomePage(),
-                      ),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(left: 32),
+            child: Row(
+              children: [
+                Expanded(
+                  child: CustomButton(
+                    onPressed: () => printOnThermalPrinter(
+                      context,
+                      InvoiceReceipt(
+                          head: printingSalesHeadModel,
+                          lines: printingSalesDtlModel),
                     ),
-                  );
-                },
-                text: ("الي الرئيسية"),
-              ),
-            ],
+                    text: ("طباعة"),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CustomButton(
+                    onPressed: () async => await generateAndSharePdf(context),
+                    text: ("مشاركة"),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: CustomButton(
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BlocProvider(
+                            create: (context) => HomeBloc(),
+                            child: const HomePage(),
+                          ),
+                        ),
+                      );
+                    },
+                    text: ("الرئيسية"),
+                  ),
+                ),
+              ],
+            ),
           ),
           appBar: AppBar(
             backgroundColor: Colors.white,
             automaticallyImplyLeading: false,
+            leading: IconButton(
+              tooltip: "إعدادات الطابعة",
+              icon: const Icon(Icons.print_outlined),
+              onPressed: () => showThermalPrinterPicker(context),
+            ),
             title: const Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -222,7 +248,7 @@ class PrintingScreen extends StatelessWidget {
                         ),
                         const Divider(thickness: 1.5),
                         Text(
-                          "التاريخ: ${c.DateFormat('yyyy-MM-dd').format(DateTime.now())}",
+                          "تاريخ الفاتورة: ${printingSalesHeadModel.docDate ?? c.DateFormat('yyyy-MM-dd').format(DateTime.now())}  ${c.DateFormat('HH:mm:ss').format(DateTime.now())}",
                           textAlign: TextAlign.right,
                           style: const TextStyle(fontFamily: 'Almarai'),
                         ),

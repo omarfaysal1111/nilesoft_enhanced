@@ -48,7 +48,11 @@ Future<String?> validateSalesInvoiceLinesAgainstStock({
     if (item == null) continue;
     final double availableBase =
         (item.qty ?? 0) * (item.factor ?? 1.0);
-    if (e.value > availableBase) {
+        double eValue=e.value;
+        eValue=double.parse( eValue.toStringAsFixed(2));
+        double avBase=availableBase;
+        avBase=double.parse( availableBase.toStringAsFixed(2));
+    if (eValue > avBase) {
       return 'الرصيد غير كافٍ للصنف "${item.name ?? e.key}" (المطلوب ${e.value.toStringAsFixed(2)} — المتاح ${availableBase.toStringAsFixed(2)})';
     }
   }

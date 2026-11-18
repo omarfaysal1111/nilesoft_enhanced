@@ -819,7 +819,7 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
 
   void _handleDiscountAmountChange(String value, InvoiceBloc bloc) {
     double amValue = double.tryParse(value) ?? 0;
-    invoiceState.net = invoiceState.total - amValue + invoiceState.tax;
+    invoiceState.net = invoiceState.total - invoiceState.dis - amValue + invoiceState.tax;
     bloc.add(OnDisamChanged(
         invoiceState.total, invoiceState.dis, invoiceState.net,
         value: amValue));
@@ -827,8 +827,8 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
 
   void _handleDiscountRateChange(String value, InvoiceBloc bloc) {
     double ratValue = double.tryParse(value) ?? 0;
-    double amValue = (ratValue / 100) * invoiceState.total;
-    invoiceState.net = invoiceState.total - amValue + invoiceState.tax;
+    double amValue = (ratValue / 100) * (invoiceState.total - invoiceState.dis);
+    invoiceState.net = invoiceState.total - invoiceState.dis - amValue + invoiceState.tax;
     bloc.add(OnDisratChanged(
         invoiceState.total, invoiceState.dis, invoiceState.net,
         value: ratValue));
@@ -984,21 +984,12 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
     // Calculate totals (this sets invoiceState.dis to item-level discounts only)
     invoiceState.calculateTotals();
 
-    // Calculate subtotal (total before any discounts) for customer discount
-    double subtotal = 0;
-    if (invoiceState.dtl != null) {
-      for (var item in invoiceState.dtl!) {
-        subtotal += (item.qty ?? 0) * (item.price ?? 0);
-      }
-    }
-
     // If customer has discount_ratio, apply it automatically (summary level only)
     if (invoiceState.selected != null &&
         invoiceState.selected!.discountRatio != null &&
         invoiceState.selected!.discountRatio! > 0) {
       double discountRate = invoiceState.selected!.discountRatio!;
-      // Calculate customer discount on subtotal (ignoring item-level discounts)
-      double customerDiscountAmount = (discountRate / 100) * subtotal;
+      double customerDiscountAmount = (discountRate / 100) * (invoiceState.total - invoiceState.dis);
 
       disratController.text = discountRate.toStringAsFixed(2);
       disamController.text = customerDiscountAmount.toStringAsFixed(2);
@@ -1021,7 +1012,7 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
     } else {
       // Update discount amount based on current rate
       double discountRate = double.tryParse(disratController.text) ?? 0;
-      double discountAmount = (discountRate / 100) * subtotal;
+      double discountAmount = (discountRate / 100) * (invoiceState.total - invoiceState.dis);
       disamController.text = discountAmount.toStringAsFixed(2);
 
       if (disamController.text == "0") {
@@ -1093,15 +1084,8 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
 
       invoiceState.calculateTotals();
 
-      double subtotal = 0;
-      if (invoiceState.dtl != null) {
-        for (var item in invoiceState.dtl!) {
-          subtotal += (item.qty ?? 0) * (item.price ?? 0);
-        }
-      }
-
       double customerDiscountAmount =
-          (customer.discountRatio! / 100) * subtotal;
+          (customer.discountRatio! / 100) * (invoiceState.total - invoiceState.dis);
 
       disamController.text = customerDiscountAmount.toStringAsFixed(2);
 

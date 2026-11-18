@@ -8,6 +8,9 @@ class LedgerInfoCard extends StatelessWidget {
   final String credit;
   final String balance;
 
+  /// Placed between the rows; defaults to 8 px of space.
+  final Widget rowSeparator;
+
   const LedgerInfoCard({
     super.key,
     required this.date,
@@ -16,6 +19,7 @@ class LedgerInfoCard extends StatelessWidget {
     required this.debit,
     required this.credit,
     required this.balance,
+    this.rowSeparator = const SizedBox(height: 8.0),
   });
 
   @override
@@ -30,15 +34,15 @@ class LedgerInfoCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           _buildRow(label: "التاريخ", value: date),
-          const SizedBox(height: 8.0),
+          rowSeparator,
           _buildRow(label: "رقم المستند", value: docNumber),
-          const SizedBox(height: 8.0),
+          rowSeparator,
           _buildRow(label: "البيان", value: description),
-          const SizedBox(height: 8.0),
+          rowSeparator,
           _buildRow(label: "مدين", value: debit),
-          const SizedBox(height: 8.0),
+          rowSeparator,
           _buildRow(label: "دائن", value: credit),
-          const SizedBox(height: 8.0),
+          rowSeparator,
           _buildRow(label: "الرصيد", value: balance),
         ],
       ),

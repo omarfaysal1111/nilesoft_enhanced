@@ -715,7 +715,7 @@ class _ResalesPageContentState extends State<ResalesPageContent> {
 
   void _handleDiscountAmountChange(String value, ResalesBloc bloc) {
     double amValue = double.tryParse(value) ?? 0;
-    resalesState.net = resalesState.total - amValue + resalesState.tax;
+    resalesState.net = resalesState.total - resalesState.dis - amValue + resalesState.tax;
     bloc.add(OnDisamChanged(
         resalesState.total, resalesState.dis, resalesState.net,
         value: amValue));
@@ -723,8 +723,8 @@ class _ResalesPageContentState extends State<ResalesPageContent> {
 
   void _handleDiscountRateChange(String value, ResalesBloc bloc) {
     double ratValue = double.tryParse(value) ?? 0;
-    double amValue = (ratValue / 100) * resalesState.total;
-    resalesState.net = resalesState.total - amValue + resalesState.tax;
+    double amValue = (ratValue / 100) * (resalesState.total - resalesState.dis);
+    resalesState.net = resalesState.total - resalesState.dis - amValue + resalesState.tax;
     bloc.add(OnDisratChanged(
         resalesState.total, resalesState.dis, resalesState.net,
         value: ratValue));
@@ -865,19 +865,12 @@ if( state is ReSaveFailed){
     // Calculate totals (this sets resalesState.dis to item-level discounts only)
     resalesState.calculateTotals();
 
-    // Calculate subtotal (total before any discounts) for customer discount
-    double subtotal = 0;
-    for (var item in resalesState.dtl) {
-      subtotal += (item.qty ?? 0) * (item.price ?? 0);
-    }
-
     // If customer has discount_ratio, apply it automatically (summary level only)
     if (resalesState.selected != null &&
         resalesState.selected!.discountRatio != null &&
         resalesState.selected!.discountRatio! > 0) {
       double discountRate = resalesState.selected!.discountRatio!;
-      // Calculate customer discount on subtotal (ignoring item-level discounts)
-      double customerDiscountAmount = (discountRate / 100) * subtotal;
+      double customerDiscountAmount = (discountRate / 100) * (resalesState.total - resalesState.dis);
 
       disratController.text = discountRate.toStringAsFixed(2);
       disamController.text = customerDiscountAmount.toStringAsFixed(2);
@@ -900,7 +893,7 @@ if( state is ReSaveFailed){
     } else {
       // Update discount amount based on current rate
       double discountRate = double.tryParse(disratController.text) ?? 0;
-      double discountAmount = (discountRate / 100) * subtotal;
+      double discountAmount = (discountRate / 100) * (resalesState.total - resalesState.dis);
       disamController.text = discountAmount.toStringAsFixed(2);
 
       if (disamController.text == "0") {
@@ -968,18 +961,11 @@ if( state is ReSaveFailed){
 
       resalesState.calculateTotals();
 
-      double subtotal = 0;
-      for (var item in resalesState.dtl) {
-        subtotal += (item.qty ?? 0) * (item.price ?? 0);
-      }
-
       double customerDiscountAmount =
-          (customer.discountRatio! / 100) * subtotal;
+          (customer.discountRatio! / 100) * (resalesState.total - resalesState.dis);
 
       disamController.text = customerDiscountAmount.toStringAsFixed(2);
 
-      // Don't modify resalesState.dis - it should only contain item-level discounts
-      // Apply customer discount only in net calculation
       resalesState.net = resalesState.total -
           resalesState.dis -
           customerDiscountAmount +

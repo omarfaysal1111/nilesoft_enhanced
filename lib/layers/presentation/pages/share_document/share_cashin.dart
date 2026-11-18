@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as c;
 import 'package:nilesoft_erp/layers/domain/models/cashin_model.dart';
 import 'package:nilesoft_erp/layers/presentation/components/rect_button.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_print.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_receipts.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/home/bloc/home_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/home/home_page.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,7 +63,7 @@ class ShareCashin extends StatelessWidget {
                         style: pw.TextStyle(font: ttf)),
                     pw.SizedBox(height: 12),
                     pw.Text(
-                        "التاريخ: ${c.DateFormat('yyyy-MM-dd').format(DateTime.now())}",
+                        "تاريخ الفاتورة: ${printingCashinHeadModel.docDate ?? c.DateFormat('yyyy-MM-dd').format(DateTime.now())}  ${c.DateFormat('HH:mm:ss').format(DateTime.now())}",
                         style: pw.TextStyle(font: ttf)),
                     pw.SizedBox(height: 24),
                     pw.Divider(),
@@ -116,6 +118,13 @@ class ShareCashin extends StatelessWidget {
           textDirection: TextDirection.rtl,
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: "إعدادات الطابعة",
+            icon: const Icon(Icons.print_outlined),
+            onPressed: () => showThermalPrinterPicker(context),
+          ),
+        ],
         iconTheme: const IconThemeData(color: Colors.black87),
       ),
       body: Padding(
@@ -141,8 +150,8 @@ class ShareCashin extends StatelessWidget {
                       _buildInfoRow(
                           "رقم الحساب:", printingCashinHeadModel.accId),
                       const Divider(height: 32, thickness: 1.5),
-                      _buildInfoRow("التاريخ:",
-                          intl.DateFormat('yyyy-MM-dd').format(DateTime.now())),
+                      _buildInfoRow("تاريخ الفاتورة:",
+                          "${printingCashinHeadModel.docDate ?? intl.DateFormat('yyyy-MM-dd').format(DateTime.now())}  ${intl.DateFormat('HH:mm:ss').format(DateTime.now())}"),
                       const SizedBox(height: 24),
                       _buildInfoRow(
                           "الاجمالي:", "${printingCashinHeadModel.total}"),
@@ -161,6 +170,16 @@ class ShareCashin extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
+            Expanded(
+              child: CustomButton(
+                onPressed: () => printOnThermalPrinter(
+                  context,
+                  CashinReceipt(head: printingCashinHeadModel),
+                ),
+                text: "طباعة",
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: CustomButton(
                 onPressed: captureAndSharePdf,

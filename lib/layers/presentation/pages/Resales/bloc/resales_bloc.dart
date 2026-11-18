@@ -52,9 +52,7 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
   void _onDisratChanged(OnDisratChanged event, Emitter<ResalesState> emit) {
     double disamVal = 0;
     double net = 0;
-    // Calculate discount on the total (subtotal), not on (total - previousDis)
-    // Customer discount should be applied on the full subtotal
-    disamVal = (event.value / 100) * event.total;
+    disamVal = (event.value / 100) * (event.total - event.previousDis);
     net = event.net;
     emit(DisamChanged(net, amValue: disamVal, ratValue: event.value));
   }

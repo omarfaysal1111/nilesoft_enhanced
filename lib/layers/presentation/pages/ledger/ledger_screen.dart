@@ -8,6 +8,8 @@ import 'package:nilesoft_erp/layers/presentation/components/dropdown/customers_d
 import 'package:nilesoft_erp/layers/presentation/components/ledger_info_card.dart';
 import 'package:nilesoft_erp/layers/presentation/components/rect_button.dart';
 import 'package:nilesoft_erp/layers/presentation/components/summaray_card_ledger.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_print.dart';
+import 'package:nilesoft_erp/layers/presentation/components/thermal_receipts.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/ledger/bloc/ledger_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/ledger/bloc/ledger_event.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/ledger/bloc/ledger_state.dart';
@@ -200,6 +202,89 @@ class LedgerScreen extends StatelessWidget {
                             : "يرجى الانتظار حتى اكتمال تحميل البيانات",
                   );
                 },
+              ),
+              BlocBuilder<LedgerBloc, LedgerState>(
+                builder: (context, state) {
+                  final bool canPrint = ledgers.isNotEmpty &&
+                      selectedCustomer != null &&
+                      fromDate.isNotEmpty &&
+                      toDate.isNotEmpty &&
+                      isPaginationComplete &&
+                      !isPaginationLoading;
+
+                  return IconButton(
+                    tooltip: canPrint
+                        ? "طباعة التقرير"
+                        : "يرجى الانتظار حتى اكتمال تحميل البيانات",
+                    icon: Icon(
+                      Icons.print,
+                      color: canPrint ? Colors.blue : Colors.grey,
+                    ),
+                    onPressed: () async {
+                      if (!canPrint) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'لا توجد بيانات جاهزة للطباعة',
+                              style: TextStyle(fontFamily: 'Almarai'),
+                            ),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                        return;
+                      }
+                      final parts = buildLedgerReceiptParts(
+                        ledgers: ledgers,
+                        customerName: selectedCustomer!.name ?? '',
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        openbal: openbal,
+                        debit: debit,
+                        credit: credit,
+                        currentbal: currentbal,
+                      );
+                      if (parts.length > 1) {
+                        final proceed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) => Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: AlertDialog(
+                              title: const Text("طباعة التقرير",
+                                  style: TextStyle(fontFamily: 'Almarai')),
+                              content: Text(
+                                "يحتوي التقرير على ${ledgers.length} حركة، "
+                                "وستتم طباعته على ${parts.length} أجزاء متتالية.\n\n"
+                                "تأكد من وجود ورق كافٍ في الطابعة. هل تريد المتابعة؟",
+                                style: const TextStyle(fontFamily: 'Almarai'),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(false),
+                                  child: const Text("إلغاء",
+                                      style: TextStyle(fontFamily: 'Almarai')),
+                                ),
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(true),
+                                  child: const Text("طباعة",
+                                      style: TextStyle(fontFamily: 'Almarai')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                        if (proceed != true || !context.mounted) return;
+                      }
+                      await printPartsOnThermalPrinter(context, parts);
+                    },
+                  );
+                },
+              ),
+              IconButton(
+                tooltip: "إعدادات الطابعة",
+                icon: const Icon(Icons.settings, color: Colors.black54),
+                onPressed: () => showThermalPrinterPicker(context),
               ),
               const Directionality(
                 textDirection: TextDirection.rtl,
@@ -470,7 +555,7 @@ class LedgerScreen extends StatelessWidget {
                                     padding: const EdgeInsets.all(8.0),
                                     child: LedgerInfoCard(
                                       date: ledger.docdate.toString(),
-                                      docNumber: ledger.docno2.toString(),
+                                      docNumber: ledger.docno.toString(),
                                       description: ledger.descr.toString(),
                                       debit: ledger.debit.toString(),
                                       credit: ledger.cridet.toString(),
