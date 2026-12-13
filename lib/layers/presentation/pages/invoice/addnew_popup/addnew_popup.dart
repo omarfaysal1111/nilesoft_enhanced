@@ -16,6 +16,7 @@ import 'package:nilesoft_erp/layers/data/repositories/local_repositories/setting
 import 'package:nilesoft_erp/layers/domain/models/customers_model.dart';
 import 'package:nilesoft_erp/layers/domain/models/discount_list_model.dart';
 import 'package:nilesoft_erp/layers/domain/models/price_list_model.dart';
+import 'package:nilesoft_erp/layers/presentation/pages/invoice/sales_discount_limit.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/sales_invoice_stock_validation.dart';
 import 'package:nilesoft_erp/layers/presentation/components/custom_textfield.dart';
 import 'package:nilesoft_erp/layers/presentation/components/dropdown/items_dropdown.dart';
@@ -301,19 +302,8 @@ class _AddnewPopupState extends State<AddnewPopup> {
   }
 
   /// Same gomla codes as price: wholesale / half / consumer columns on the discount list row.
-  String? _discountRatioForGomla(DiscountListModel r, String? gomla) {
-    if (gomla == "2") return r.wholedisratio?.toString();
-    if (gomla == "3") {
-      final h = r.halfdisratio?.trim();
-      if (h != null && h.isNotEmpty) return h;
-    }
-    final c = r.consumerdisratio?.trim();
-    if (c != null && c.isNotEmpty) return c;
-    if (r.wholedisratio != null) return r.wholedisratio.toString();
-    final h2 = r.halfdisratio?.trim();
-    if (h2 != null && h2.isNotEmpty) return h2;
-    return null;
-  }
+  String? _discountRatioForGomla(DiscountListModel r, String? gomla) =>
+      SalesDiscountLimit.discountRatioForGomla(r, gomla);
 
   /// Customer `pricelistid` → `priceList` row (`listid` + line `itemid`) → price column from
   /// gomla setting (`salesinvoicegomladefault`: consumer / wholesale / half). Falls back to
@@ -852,6 +842,13 @@ class _AddnewPopupState extends State<AddnewPopup> {
         factor: selectedUnit?.factor,
       );
 
+      final String? disErr = await _checkLineDiscountLimit(salesDtlModel);
+      if (disErr != null) {
+        if (!context.mounted) return;
+        _showSnackBar(disErr, context);
+        return;
+      }
+
       if (await salesInvoiceRestrictsToInStock()) {
         final List<SalesDtlModel> projected =
             List<SalesDtlModel>.from(widget.allDtl);
@@ -896,6 +893,13 @@ class _AddnewPopupState extends State<AddnewPopup> {
       factor: selectedUnit?.factor,
     );
 
+    final String? disErr = await _checkLineDiscountLimit(salesDtlModel);
+    if (disErr != null) {
+      if (!context.mounted) return;
+      _showSnackBar(disErr, context);
+      return;
+    }
+
     if (await salesInvoiceRestrictsToInStock()) {
       final List<SalesDtlModel> projected =
           List<SalesDtlModel>.from(widget.allDtl)..add(salesDtlModel);
@@ -913,6 +917,22 @@ class _AddnewPopupState extends State<AddnewPopup> {
     if (!context.mounted) return;
     bloc.add(AddClientToInvoiceEvent(salesDtlModel, widget.allDtl));
     Navigator.pop(context);
+  }
+
+  /// Ticket 5263: when the ERP option "لا يمكن وضع نسبة خصم أكبر من خصم البيع" is on,
+  /// the line discount ratio may not exceed the customer's sales discount (or the
+  /// ratio the customer's discount list assigns to this item).
+  Future<String?> _checkLineDiscountLimit(SalesDtlModel line) async {
+    if (!await SalesDiscountLimit.isEnabled()) return null;
+    final CustomersModel? customer = await _resolveCustomerForLists();
+    final double? fromList = await SalesDiscountLimit.listRatio(
+        customer: customer, discountCatId: selectedItem?.discountcatid);
+    return SalesDiscountLimit.checkRatio(
+      ratio: SalesDiscountLimit.lineRatio(line),
+      customer: customer,
+      listRatio: fromList,
+      itemName: line.itemName ?? '',
+    );
   }
 
   void _showSnackBar(String message, BuildContext context) {

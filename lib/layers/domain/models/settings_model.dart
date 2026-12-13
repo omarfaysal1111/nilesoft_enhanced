@@ -14,6 +14,9 @@ class SettingsModel implements BaseModel {
   String? salesInvoiceGomlaDefault;
   /// When 1, line-item discount fields are read-only in sales invoice add popup.
   int? disableItemDiscount;
+  /// When 1 (ERP option "لا يمكن وضع نسبة خصم أكبر من خصم البيع"), no discount
+  /// ratio on a sales invoice may exceed the customer's sales discount.
+  int? limitDisToCustomerDis;
 
   SettingsModel(
       {this.cashaccId,
@@ -26,7 +29,8 @@ class SettingsModel implements BaseModel {
       this.multiunit,
       this.maxDis,
       this.salesInvoiceGomlaDefault,
-      this.disableItemDiscount});
+      this.disableItemDiscount,
+      this.limitDisToCustomerDis});
 
   SettingsModel.fromMap(Map<String, dynamic> res) {
     mobileUserId = res["mobileUserId"];
@@ -59,6 +63,17 @@ class SettingsModel implements BaseModel {
     } else {
       disableItemDiscount = int.tryParse(disRaw.toString());
     }
+    limitDisToCustomerDis = parseSettingFlag(res["limitdistocustdis"]);
+  }
+
+  /// Normalises bool / int / "true" / "1" flags coming from the API or SQLite.
+  static int? parseSettingFlag(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is bool) return raw ? 1 : 0;
+    final String t = raw.toString().trim().toLowerCase();
+    if (t == 'true') return 1;
+    if (t == 'false') return 0;
+    return int.tryParse(t) ?? double.tryParse(t)?.round();
   }
 
   @override
@@ -75,6 +90,7 @@ class SettingsModel implements BaseModel {
       "multiunit": multiunit == true ? 1 : 0,
       "salesinvoicegomladefault": salesInvoiceGomlaDefault,
       "disableitemdiscount": disableItemDiscount,
+      "limitdistocustdis": limitDisToCustomerDis,
     };
   }
 }

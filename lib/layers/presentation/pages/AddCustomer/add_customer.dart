@@ -9,6 +9,7 @@ import 'package:nilesoft_erp/layers/presentation/components/rect_button.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/AddCustomer/bloc/add_customer_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/AddCustomer/bloc/add_customer_event.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/AddCustomer/bloc/add_customer_state.dart';
+import 'package:nilesoft_erp/services/location_service.dart';
 
 final name = TextEditingController();
 final phone = TextEditingController();
@@ -19,6 +20,8 @@ final responsiblePerson = TextEditingController();
 CityModel? selectedArea;
 CityModel? selectedCity;
 CityModel? selectedGov;
+// Prevents a second tap from creating the customer twice while GPS is being read.
+bool _addingCustomer = false;
 
 class AddCustomer extends StatelessWidget {
   const AddCustomer({super.key});
@@ -295,7 +298,8 @@ class AddCustomer extends StatelessWidget {
                             width: double.infinity,
                             child: CustomButton(
                               text: "اضافة العميل",
-                              onPressed: () {
+                              onPressed: () async {
+                                if (_addingCustomer) return;
                                 if (selectedArea != null &&
                                     selectedCity != null &&
                                     selectedGov != null &&
@@ -314,6 +318,24 @@ class AddCustomer extends StatelessWidget {
                                     ),
                                     responsiblePerson: responsiblePerson.text,
                                   );
+                                  // Ticket 6544: send the rep's current position as the
+                                  // customer's location (best effort; never blocks saving).
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text("جاري تحديد موقع العميل..."),
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+                                  _addingCustomer = true;
+                                  try {
+                                    final position = await LocationService
+                                        .getCurrentLocation();
+                                    addClientModel.latitude = position?.latitude;
+                                    addClientModel.longitude =
+                                        position?.longitude;
+                                  } finally {
+                                    _addingCustomer = false;
+                                  }
                                   bloc.add(OnAddCustomer(
                                       customerModel: addClientModel));
                                 } else {

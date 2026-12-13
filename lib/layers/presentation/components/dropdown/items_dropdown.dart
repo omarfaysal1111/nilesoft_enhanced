@@ -82,27 +82,69 @@ class ItemSearchDelegate extends SearchDelegate<ItemsModel?> {
     );
   }
 
+  /// Matches on item name, part number or barcode so reps can type a part number.
+  bool _matches(ItemsModel item, String q) {
+    if (q.isEmpty) return true;
+    return (item.name ?? '').toLowerCase().contains(q) ||
+        (item.partno ?? '').toLowerCase().contains(q) ||
+        (item.barcode ?? '').toLowerCase().contains(q);
+  }
+
+  static String _formatQty(double? qty) {
+    final double v = qty ?? 0;
+    return v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
+  }
+
   @override
   Widget buildResults(BuildContext context) {
-    final filteredItems = items
-        .where((customer) =>
-            customer.name!.toLowerCase().contains(query.toLowerCase()))
-        .toList();
+    final String q = query.trim().toLowerCase();
+    final filteredItems = items.where((item) => _matches(item, q)).toList();
 
-    return ListView.builder(
-      itemCount: filteredItems.length,
-      itemBuilder: (context, index) {
-        final item = filteredItems[index];
-        return Container(
-          color: Colors.white,
-          child: ListTile(
-            title: Text(item.name!),
-            onTap: () {
-              close(context, item);
-            },
-          ),
-        );
-      },
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ListView.separated(
+        itemCount: filteredItems.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final item = filteredItems[index];
+          final double qty = item.qty ?? 0;
+          final String unit = (item.unitname ?? '').trim();
+          return Container(
+            color: Colors.white,
+            child: ListTile(
+              title: Text(
+                item.name ?? '',
+                style: const TextStyle(
+                    fontFamily: 'Almarai', fontWeight: FontWeight.w700),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 16,
+                  runSpacing: 2,
+                  children: [
+                    Text(
+                      "رقم القطعة: ${item.partno ?? '-'}",
+                      style: const TextStyle(fontFamily: 'Almarai'),
+                    ),
+                    Text(
+                      "الرصيد: ${_formatQty(qty)}${unit.isEmpty ? '' : ' $unit'}",
+                      style: TextStyle(
+                        fontFamily: 'Almarai',
+                        fontWeight: FontWeight.w700,
+                        color: qty > 0 ? Colors.green.shade700 : Colors.red,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              onTap: () {
+                close(context, item);
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 

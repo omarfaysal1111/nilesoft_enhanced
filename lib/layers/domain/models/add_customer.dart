@@ -18,6 +18,9 @@ class AddCustomerModel {
   String? userid;
   String? username;
   int? branchid;
+  /// GPS position captured by the rep when creating the customer (ticket 6544).
+  double? latitude;
+  double? longitude;
   AddCustomerModel(
       {this.acclevel,
       this.address,
@@ -35,7 +38,9 @@ class AddCustomerModel {
       this.phone2,
       this.phone3,
       this.userid,
-      this.username});
+      this.username,
+      this.latitude,
+      this.longitude});
   AddCustomerModel.fromMap(Map<String, dynamic> res) {
     id = res['id'];
     name = res['name'];
@@ -75,6 +80,8 @@ class AddCustomerModel {
       "username": name,
       "branchid": "0",
       "responsibleperson": responsiblePerson,
+      "latitude": latitude,
+      "longitude": longitude,
     };
   }
 }

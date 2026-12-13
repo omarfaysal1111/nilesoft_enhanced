@@ -12,9 +12,11 @@ class ItemsModel implements BaseModel {
   String? unitname;
   double? factor;
   double? discountcatid;
+  /// Manufacturer part number (رقم القطعة). Sent by `nsbase/getinvenitembal`.
+  String? partno;
   ItemsModel(this.itemid, this.name, this.price, this.qty, this.barcode,
       this.hasSerial, this.unitid, this.unitname, this.factor,
-      {this.discountcatid});
+      {this.discountcatid, this.partno});
   ItemsModel.fromMap(Map<String, dynamic> res) {
     itemid = res['id'] ?? res["itemid"];
     name = res['name'];
@@ -29,6 +31,14 @@ class ItemsModel implements BaseModel {
     discountcatid = res['discountcatid'] != null
         ? double.tryParse(res['discountcatid'].toString())
         : null;
+    final dynamic partRaw = res['partno'] ??
+        res['PartNo'] ??
+        res['partNo'] ??
+        res['part_no'] ??
+        res['partnumber'] ??
+        res['PartNumber'];
+    final String partText = partRaw?.toString().trim() ?? '';
+    partno = partText.isEmpty || partText == 'null' ? null : partText;
   }
   @override
   Map<String, Object?> toMap() {
@@ -43,6 +53,7 @@ class ItemsModel implements BaseModel {
       "unitname": unitname,
       "factor": factor,
       "discountcatid": discountcatid,
+      "partno": partno,
     };
   }
 

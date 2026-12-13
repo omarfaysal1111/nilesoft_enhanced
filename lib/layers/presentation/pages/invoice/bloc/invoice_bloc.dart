@@ -11,6 +11,7 @@ import 'package:nilesoft_erp/layers/data/repositories/local_repositories/items_r
 import 'package:nilesoft_erp/layers/data/repositories/local_repositories/settings_repo_impl.dart';
 import 'package:nilesoft_erp/layers/domain/models/settings_model.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/bloc/invoice_event.dart';
+import 'package:nilesoft_erp/layers/presentation/pages/invoice/sales_discount_limit.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/bloc/invoice_state.dart';
 
 class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
@@ -174,6 +175,16 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
       return;
     }
 
+    final String? customerDisErr = await SalesDiscountLimit.validateInvoice(
+      customerId: event.salesHeadModel.accid,
+      lines: event.salesDtlModel,
+      headerRatio: event.salesHeadModel.disratio ?? 0,
+    );
+    if (customerDisErr != null) {
+      emit(SaveFailed(customerDisErr));
+      return;
+    }
+
     int id = await invoiceRepoImpl.addInvoiceHead(
         invoiceHead: event.salesHeadModel,
         tableName: DatabaseConstants.salesInvoiceHeadTable);
@@ -298,6 +309,15 @@ E/flutter (20811): [ERROR:flutter/runtime/dart_vm_initializer.cc(41)] Unhandled 
 
   Future<void> _onUpdatingInvoice(
       OnUpdateInvoice event, Emitter<InvoiceState> emit) async {
+    final String? customerDisErr = await SalesDiscountLimit.validateInvoice(
+      customerId: event.headModel.accid,
+      lines: event.dtlModel,
+      headerRatio: event.headModel.disratio ?? 0,
+    );
+    if (customerDisErr != null) {
+      emit(SaveFailed(customerDisErr));
+      return;
+    }
     emit(UpdatingInvoice());
     InvoiceRepoImpl invoiceRepoImpl = InvoiceRepoImpl();
     await invoiceRepoImpl.updateSalesHead(

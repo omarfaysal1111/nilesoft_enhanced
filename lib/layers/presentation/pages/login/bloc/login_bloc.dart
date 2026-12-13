@@ -87,6 +87,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           int? inStockFromSetting;
           String? salesGomlaDefault;
           int? disableLineDiscount;
+          int? limitDisToCustomerDis;
           try {
             if (userMap.containsKey("mysetting") &&
                 userMap["mysetting"] != null &&
@@ -119,6 +120,12 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
                   disableLineDiscount = int.tryParse(disD.toString());
                 }
               }
+              // ERP option: "لا يمكن وضع نسبة خصم أكبر من خصم البيع".
+              limitDisToCustomerDis = SettingsModel.parseSettingFlag(
+                  mysetting["limitdistocustdis"] ??
+                      mysetting["LimitDisToCustDis"] ??
+                      mysetting["nodisgreaterthansalesdis"] ??
+                      mysetting["NoDisGreaterThanSalesDis"]);
             }
           } catch (e) {
             if (kDebugMode) {
@@ -140,6 +147,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
             multiunit: multiunitValue,
             salesInvoiceGomlaDefault: salesGomlaDefault,
             disableItemDiscount: disableLineDiscount,
+            limitDisToCustomerDis: limitDisToCustomerDis,
           );
 
           await settingsRepo.deleteSettings();

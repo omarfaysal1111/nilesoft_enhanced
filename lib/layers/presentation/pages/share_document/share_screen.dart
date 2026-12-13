@@ -20,6 +20,9 @@ class PrintingScreen extends StatelessWidget {
   final SalesHeadModel printingSalesHeadModel;
   final String id;
   final int numOfSerials;
+  /// Customer balance before / after this invoice (ticket 6519). Printed when known.
+  final double? balanceBefore;
+  final double? balanceAfter;
 
   PrintingScreen({
     super.key,
@@ -27,6 +30,8 @@ class PrintingScreen extends StatelessWidget {
     required this.printingSalesHeadModel,
     required this.id,
     required this.numOfSerials,
+    this.balanceBefore,
+    this.balanceAfter,
   });
 
   Future<void> generateAndSharePdf(BuildContext context) async {
@@ -100,6 +105,13 @@ class PrintingScreen extends StatelessWidget {
                         _buildSummaryRow(
                             arabicFont, "الصافي", printingSalesHeadModel.net,
                             isBold: true),
+                        if (balanceBefore != null && balanceAfter != null) ...[
+                          _buildSummaryRow(arabicFont, "الرصيد قبل الفاتورة",
+                              balanceBefore!.toStringAsFixed(2)),
+                          _buildSummaryRow(arabicFont, "الرصيد بعد الفاتورة",
+                              balanceAfter!.toStringAsFixed(2),
+                              isBold: true),
+                        ],
                       ],
                     ),
                   ),
@@ -157,7 +169,9 @@ class PrintingScreen extends StatelessWidget {
                       context,
                       InvoiceReceipt(
                           head: printingSalesHeadModel,
-                          lines: printingSalesDtlModel),
+                          lines: printingSalesDtlModel,
+                          balanceBefore: balanceBefore,
+                          balanceAfter: balanceAfter),
                     ),
                     text: ("طباعة"),
                   ),
@@ -299,6 +313,14 @@ class PrintingScreen extends StatelessWidget {
               const Divider(),
               _buildSummaryRow2('الصافي', "${printingSalesHeadModel.net}",
                   isBold: true),
+              if (balanceBefore != null && balanceAfter != null) ...[
+                const Divider(),
+                _buildSummaryRow2(
+                    'الرصيد قبل الفاتورة', balanceBefore!.toStringAsFixed(2)),
+                _buildSummaryRow2(
+                    'الرصيد بعد الفاتورة', balanceAfter!.toStringAsFixed(2),
+                    isBold: true),
+              ],
             ],
           ),
         ),

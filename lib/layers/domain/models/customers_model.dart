@@ -22,13 +22,16 @@ class CustomersModel implements BaseModel {
   int? pricelistid;
   double? latitude;
   double? longitude;
+  /// Account balance at last sync (from `nsbase/getclients`), used offline.
+  double? balance;
 
   CustomersModel(this.id, this.name, this.type,
       {this.discountRatio,
       this.dislistid,
       this.pricelistid,
       this.latitude,
-      this.longitude});
+      this.longitude,
+      this.balance});
 
   CustomersModel.fromMap(Map<String, dynamic> res) {
     id = res['id'].toString();
@@ -58,6 +61,11 @@ class CustomersModel implements BaseModel {
     longitude = res['longitude'] != null
         ? double.tryParse(res['longitude'].toString())
         : null;
+    final dynamic balanceRaw = res['balance'] ??
+        res['Balance'] ??
+        res['currentbalance'] ??
+        res['curbal'];
+    balance = balanceRaw != null ? double.tryParse(balanceRaw.toString()) : null;
   }
 
   @override
@@ -71,6 +79,7 @@ class CustomersModel implements BaseModel {
       "pricelistid": pricelistid,
       "latitude": latitude,
       "longitude": longitude,
+      "balance": balance,
     };
   }
 

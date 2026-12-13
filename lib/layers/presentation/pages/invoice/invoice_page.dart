@@ -14,6 +14,7 @@ import 'package:nilesoft_erp/layers/presentation/pages/invoice/addnew_popup/addn
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/bloc/invoice_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/bloc/invoice_event.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/invoice/bloc/invoice_state.dart';
+import 'package:nilesoft_erp/layers/presentation/pages/invoice/customer_balance.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/serials/bloc/serial_event.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/serials/bloc/serials_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/serials/serials_page.dart';
@@ -184,6 +185,34 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
   bool _isSaving = false;
   late MyInvoiceState invoiceState;
 
+  // Ticket 6519: customer balance before / after this invoice.
+  CustomerBalance? _balance;
+  bool _balanceLoading = false;
+  String? _balanceCustomerId;
+
+  Future<void> _loadCustomerBalance(CustomersModel customer) async {
+    if (customer.id == null || customer.id == _balanceCustomerId) return;
+    final String customerId = customer.id!;
+    _balanceCustomerId = customerId;
+    setState(() {
+      _balance = null;
+      _balanceLoading = true;
+    });
+    final CustomerBalance? result = await CustomerBalanceService.load(
+      customer,
+      excludeSalesInvoiceId:
+          invoiceState.isEditting ? invoiceState.headid : null,
+    );
+    if (!mounted || _balanceCustomerId != customerId) return;
+    setState(() {
+      _balance = result;
+      _balanceLoading = false;
+    });
+  }
+
+  double? get _balanceAfter => _balance?.after(
+      net: invoiceState.net, invType: invoiceState.selectedValue);
+
   @override
   void initState() {
     super.initState();
@@ -218,6 +247,7 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
               children: [
                 SizedBox(height: height * 0.02),
                 _buildCustomerDropdown(width, bloc),
+                _buildCustomerBalance(width),
                 SizedBox(height: height * 0.02),
                 _buildDescriptionField(width),
                 _buildPaymentTypeRadio(bloc),
@@ -317,6 +347,7 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
           );
 
           invoiceState.selected = customerWithDiscount ?? value;
+          _loadCustomerBalance(customerWithDiscount ?? value);
           bloc.add(CustomerSelectedEvent(
               selectedCustomer: customerWithDiscount ?? value));
           // Always apply customer discount (even if 0, to clear previous customer's discount)
@@ -326,6 +357,72 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
         }
       },
       width: width,
+    );
+  }
+
+  static final intl.NumberFormat _moneyFormat = intl.NumberFormat('#,##0.00');
+
+  Widget _buildCustomerBalance(double width) {
+    return BlocBuilder<InvoiceBloc, InvoiceState>(
+      builder: (context, state) {
+        if (invoiceState.selected == null) return const SizedBox.shrink();
+        const TextStyle labelStyle =
+            TextStyle(fontFamily: 'Almarai', fontSize: 13);
+        const TextStyle valueStyle = TextStyle(
+            fontFamily: 'Almarai', fontSize: 13, fontWeight: FontWeight.w800);
+
+        Widget child;
+        if (_balanceLoading) {
+          child = const Row(
+            children: [
+              SizedBox(
+                  height: 14,
+                  width: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 8),
+              Text("جاري تحميل رصيد العميل...", style: labelStyle),
+            ],
+          );
+        } else if (_balance == null) {
+          child = const Text("رصيد العميل غير متاح (لا يوجد اتصال)",
+              style: labelStyle);
+        } else {
+          child = Wrap(
+            spacing: 16,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text.rich(TextSpan(children: [
+                const TextSpan(text: "الرصيد قبل الفاتورة: ", style: labelStyle),
+                TextSpan(
+                    text: _moneyFormat.format(_balance!.before),
+                    style: valueStyle),
+              ])),
+              Text.rich(TextSpan(children: [
+                const TextSpan(text: "الرصيد بعد الفاتورة: ", style: labelStyle),
+                TextSpan(
+                    text: _moneyFormat.format(_balanceAfter),
+                    style: valueStyle.copyWith(color: const Color(0xff39B3BD))),
+              ])),
+              if (_balance!.source == CustomerBalanceSource.cached)
+                Text("(حسب آخر تحديث للبيانات)",
+                    style: labelStyle.copyWith(
+                        fontSize: 11, color: Colors.grey.shade600)),
+            ],
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: SizedBox(
+            width: width * 0.9,
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -898,6 +995,7 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
       ),
     );
     invoiceState.selected = customer;
+    _loadCustomerBalance(customer);
 
     // Same rules as line items + summary elsewhere: tax is % of line amount;
     // net subtracts item-level discount, then header discount (disam), then adds tax.
@@ -944,6 +1042,8 @@ class _InvoicePageContentState extends State<InvoicePageContent> {
           printingSalesHeadModel: salesHeadModel,
           id: salesHeadModel.accid.toString(),
           numOfSerials: 0,
+          balanceBefore: _balance?.before,
+          balanceAfter: _balanceAfter,
         ),
       ),
     ).then((o) => invoiceState.reset());

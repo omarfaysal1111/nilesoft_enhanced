@@ -233,7 +233,8 @@ CREATE TABLE Customers (
   dislistid TEXT ALLOW NULL,
   pricelistid TEXT ALLOW NULL,
   latitude REAL ALLOW NULL,
-  longitude REAL ALLOW NULL
+  longitude REAL ALLOW NULL,
+  balance REAL ALLOW NULL
 )
 """);
         await database.execute("""
@@ -247,7 +248,8 @@ CREATE TABLE items (
   unitid TEXT ALLOW NULL,
   unitname TEXT ALLOW NULL,
   factor REAL ALLOW NULL,
-  discountcatid REAL ALLOW NULL
+  discountcatid REAL ALLOW NULL,
+  partno TEXT ALLOW NULL
 )
 """);
         await database.execute("""
@@ -276,7 +278,8 @@ CREATE TABLE settings (
   usermaaxdis NUM ALLOW NULL,
   instock INTEGER ALLOW NULL,
   salesinvoicegomladefault TEXT ALLOW NULL,
-  disableitemdiscount INTEGER ALLOW NULL
+  disableitemdiscount INTEGER ALLOW NULL,
+  limitdistocustdis INTEGER ALLOW NULL
 )
 """);
         await database.execute("""
@@ -308,7 +311,7 @@ CREATE TABLE discountList (
 )
 """);
       },
-      version: 13,
+      version: 14,
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           // Add new columns to items table
@@ -577,6 +580,21 @@ CREATE TABLE IF NOT EXISTS discountList (
   halfdisratio TEXT ALLOW NULL
 )
 """);
+        }
+        // v14: part number on items (6518), cached customer balance (6519),
+        // "discount may not exceed the customer's sales discount" flag (5263).
+        if (oldVersion < 14) {
+          for (final String sql in const [
+            "ALTER TABLE items ADD COLUMN partno TEXT",
+            "ALTER TABLE Customers ADD COLUMN balance REAL",
+            "ALTER TABLE settings ADD COLUMN limitdistocustdis INTEGER",
+          ]) {
+            try {
+              await database.execute(sql);
+            } catch (e) {
+              // Column might already exist, ignore error
+            }
+          }
         }
       },
     );

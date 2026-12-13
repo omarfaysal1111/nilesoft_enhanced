@@ -81,8 +81,15 @@ const _bold = TextStyle(fontWeight: FontWeight.w800);
 class InvoiceReceipt extends StatelessWidget {
   final SalesHeadModel head;
   final List<SalesDtlModel> lines;
+  final double? balanceBefore;
+  final double? balanceAfter;
 
-  const InvoiceReceipt({super.key, required this.head, required this.lines});
+  const InvoiceReceipt(
+      {super.key,
+      required this.head,
+      required this.lines,
+      this.balanceBefore,
+      this.balanceAfter});
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +140,11 @@ class InvoiceReceipt extends StatelessWidget {
         const _ReceiptDivider(),
         _SummaryRow("الصافي", head.net,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        if (balanceBefore != null && balanceAfter != null) ...[
+          const _ReceiptDivider(),
+          _SummaryRow("الرصيد قبل الفاتورة", balanceBefore),
+          _SummaryRow("الرصيد بعد الفاتورة", balanceAfter, style: _bold),
+        ],
       ],
     );
   }
