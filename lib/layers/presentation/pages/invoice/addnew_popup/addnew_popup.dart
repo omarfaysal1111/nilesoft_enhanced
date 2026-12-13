@@ -708,7 +708,7 @@ class _AddnewPopupState extends State<AddnewPopup> {
                 onChanged: (value) {},
                 keyboardType: TextInputType.number,
                 hintText: "السعر",
-                readonly: true,
+                readonly: false,
                 controller: priceControlleer,
               ),
             ),

@@ -479,7 +479,7 @@ class _AddnewPopupState extends State<AddnewPopup> {
               child: CustomTextField(
                 onChanged: (value) {},
                 hintText: "السعر",
-                readonly: true,
+                readonly: false,
                 controller: priceControlleer,
               ),
             ),
