@@ -67,7 +67,7 @@ Future<void> printPartsOnThermalPrinter(
       final image = await renderReceipt(view, part, printer!.paper);
       try {
         final sent = await ThermalPrinterService.printImage(
-            image, printer.paper,
+            image, printer!.paper,
             first: printed == 0, feed: printed == parts.length - 1);
         if (!sent) return false;
       } finally {
