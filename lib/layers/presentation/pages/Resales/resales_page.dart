@@ -12,6 +12,7 @@ import 'package:nilesoft_erp/layers/presentation/components/info_card.dart';
 import 'package:nilesoft_erp/layers/presentation/components/rect_button.dart';
 import 'package:nilesoft_erp/layers/presentation/components/summaray_card.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/Resales/Resales_popup/resales_popup.dart';
+import 'package:nilesoft_erp/layers/presentation/pages/Resales/last_sale_lookup.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/Resales/bloc/resales_bloc.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/Resales/bloc/resales_event.dart';
 import 'package:nilesoft_erp/layers/presentation/pages/Resales/bloc/resales_state.dart';
@@ -388,6 +389,7 @@ class _ResalesPageContentState extends State<ResalesPageContent> {
             serial: resalesState.dtl[index].serial?.toString(),
             onDelete: () => _handleDeleteItem(index),
             onEdit: () => _handleEditItem(index),
+            onHistory: () => _showLastSale(resalesState.dtl[index]),
           );
         },
       ),
@@ -641,6 +643,65 @@ class _ResalesPageContentState extends State<ResalesPageContent> {
         dtlModel: resalesState.dtl,
       ));
     }
+  }
+
+  /// Request: button on each returns line → "لم يتم بيع هذا الصنف سابقا" or
+  /// "تم بيع بتاريخ … وفاتورة رقم …" for this customer's last purchase of the item.
+  void _showLastSale(SalesDtlModel line) {
+    final Future<LastSaleInfo> lookup = LastSaleLookup.find(
+      customerId: resalesState.selected?.id,
+      itemId: line.itemId,
+    );
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(line.itemName ?? '',
+              style: const TextStyle(
+                  fontFamily: 'Almarai', fontWeight: FontWeight.bold)),
+          content: FutureBuilder<LastSaleInfo>(
+            future: lookup,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const SizedBox(
+                    height: 48,
+                    child: Center(child: CircularProgressIndicator()));
+              }
+              final LastSaleInfo info = snap.data ??
+                  const LastSaleInfo(
+                      found: false, source: LastSaleSource.device);
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(info.message,
+                      style: const TextStyle(
+                          fontFamily: 'Almarai',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700)),
+                  if (info.source == LastSaleSource.device) ...[
+                    const SizedBox(height: 8),
+                    Text("(حسب الفواتير المسجلة على هذا الجهاز فقط)",
+                        style: TextStyle(
+                            fontFamily: 'Almarai',
+                            fontSize: 12,
+                            color: Colors.grey.shade600)),
+                  ],
+                ],
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child:
+                  const Text("حسنا", style: TextStyle(fontFamily: 'Almarai')),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   bool _validateResale() {

@@ -10,6 +10,8 @@ class InfoCard extends StatelessWidget {
   final String? serial; // Serial number (optional)
   final VoidCallback onDelete; // Action for delete icon
   final VoidCallback onEdit; // Action for edit icon
+  /// Optional "previous sale" button (sales returns only).
+  final VoidCallback? onHistory;
 
   const InfoCard({
     super.key,
@@ -22,6 +24,7 @@ class InfoCard extends StatelessWidget {
     this.serial,
     required this.onDelete,
     required this.onEdit,
+    this.onHistory,
   });
 
   @override
@@ -65,8 +68,17 @@ class InfoCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(
-                      width: 90,
+                    if (onHistory != null)
+                      IconButton(
+                        onPressed: onHistory,
+                        tooltip: "آخر بيع لهذا الصنف",
+                        icon: const Icon(
+                          Icons.history,
+                          color: Colors.orange,
+                        ),
+                      ),
+                    SizedBox(
+                      width: onHistory != null ? 42 : 90,
                     ),
                   ],
                 ),
