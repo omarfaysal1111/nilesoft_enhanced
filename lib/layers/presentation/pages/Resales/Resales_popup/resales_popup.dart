@@ -20,6 +20,17 @@ import 'package:nilesoft_erp/layers/presentation/pages/Resales/bloc/resales_even
 import '../bloc/resales_bloc.dart';
 
 final priceControlleer = TextEditingController();
+
+/// Price of one [unitFactor] unit, given [itemPrice] quoted for the item's own
+/// unit whose factor is [itemUnitFactor]. Factors are relative to one common base.
+double unitPriceFromItemPrice({
+  required double itemPrice,
+  required double itemUnitFactor,
+  required double unitFactor,
+}) {
+  final double own = itemUnitFactor > 0 ? itemUnitFactor : 1.0;
+  return itemPrice / own * unitFactor;
+}
 final disControlleer = TextEditingController();
 final disRatioControlleer = TextEditingController();
 final taxControlleer = TextEditingController();
@@ -201,13 +212,33 @@ class _AddnewPopupState extends State<AddnewPopup> {
       setState(() {
         isMultiUnitEnabled = multiUnitEnabled;
         itemUnits = loadedUnits;
-        // Select first unit by default if available
+        // Default to the item's own unit: that is the unit its price is for
+        // (ticket 7079). Fall back to the first unit.
         if (itemUnits.isNotEmpty && selectedUnit == null) {
-          selectedUnit = itemUnits[0];
+          selectedUnit = itemUnits.firstWhere(
+            (unit) =>
+                unit.unitid != null && unit.unitid == selectedItem!.unitid,
+            orElse: () => itemUnits[0],
+          );
           _updatePriceWithFactor();
         }
       });
     }
+  }
+
+  /// Factor of the item's own unit (the unit [ItemsModel.price] is quoted in).
+  /// Prefers the units table entry for that unit, then the item row, then 1.
+  double _itemUnitFactor() {
+    final String? ownUnitId = selectedItem?.unitid;
+    if (ownUnitId != null) {
+      for (final unit in itemUnits) {
+        if (unit.unitid == ownUnitId && (unit.factor ?? 0) > 0) {
+          return unit.factor!;
+        }
+      }
+    }
+    final double? f = selectedItem?.factor;
+    return (f != null && f > 0) ? f : 1.0;
   }
 
   void _updatePriceWithFactor() {
@@ -215,11 +246,13 @@ class _AddnewPopupState extends State<AddnewPopup> {
         selectedUnit!.factor != null &&
         selectedItem != null &&
         selectedItem!.price != null) {
-      // Always use the base item price and apply the new factor
-      // This ensures we recalculate correctly even in edit mode
-      double basePrice = selectedItem!.price!;
-      double adjustedPrice = basePrice * selectedUnit!.factor!;
-      priceControlleer.text = adjustedPrice.toStringAsFixed(2);
+      // Ticket 7079: the item price is for the item's own unit (e.g. box), not
+      // for the factor-1 unit. Convert: price ÷ own-unit factor × selected factor.
+      priceControlleer.text = unitPriceFromItemPrice(
+        itemPrice: selectedItem!.price!,
+        itemUnitFactor: _itemUnitFactor(),
+        unitFactor: selectedUnit!.factor!,
+      ).toStringAsFixed(2);
     }
   }
 

@@ -66,6 +66,7 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
       customerAccId:
           _normalizeAccId(event.customerAccId) ?? _resaleCustomerAccId,
       itemId: itemsModel.itemid,
+      itemFactor: itemsModel.factor,
     );
     if (latestPrice != null) {
       itemsModel.price = latestPrice;
@@ -78,6 +79,7 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
   Future<double?> _getLatestSalesPriceForCustomerItem({
     required String? customerAccId,
     required String? itemId,
+    double? itemFactor,
   }) async {
     final acc = customerAccId?.trim() ?? '';
     final iid = itemId?.trim() ?? '';
@@ -89,7 +91,7 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
     await DatabaseConstants.startDB(dbHelper);
     final result = await dbHelper.db.rawQuery(
       """
-      SELECT dtl.price
+      SELECT dtl.price, dtl.factor, dtl.unitid
       FROM ${DatabaseConstants.salesInvoiceDtlTable} dtl
       INNER JOIN ${DatabaseConstants.salesInvoiceHeadTable} h
         ON TRIM(CAST(h.id AS TEXT)) = TRIM(CAST(IFNULL(dtl.id, '') AS TEXT))
@@ -105,7 +107,17 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
     if (result.isEmpty || result.first["price"] == null) {
       return null;
     }
-    return double.tryParse(result.first["price"].toString());
+    final double? linePrice = double.tryParse(result.first["price"].toString());
+    if (linePrice == null) return null;
+    // Ticket 7079: the last sale may have been in another unit (e.g. carton).
+    // Convert it to the item's own unit, the unit ItemsModel.price is quoted in.
+    final double? lineFactor =
+        double.tryParse(result.first["factor"]?.toString() ?? '');
+    if (lineFactor == null || lineFactor <= 0 || itemFactor == null ||
+        itemFactor <= 0) {
+      return linePrice;
+    }
+    return linePrice / lineFactor * itemFactor;
   }
 
   Future<void> _onCheckBoxSelected(
@@ -325,6 +337,7 @@ class ResalesBloc extends Bloc<ResalesEvent, ResalesState> {
         customerAccId:
             _normalizeAccId(event.customerAccId) ?? _resaleCustomerAccId,
         itemId: event.selectedClient.itemid,
+        itemFactor: event.selectedClient.factor,
       );
       if (latestPrice != null) {
         event.selectedClient.price = latestPrice;
