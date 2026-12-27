@@ -15,7 +15,18 @@ Checked against `api.alfaysalerp.com`, logged in as test user `ns_fay`. Requests
 |---|---|---|
 | **6518** part number in item search | `GET nsbase/getinvenitembal` | No part-number field. Rows only have id, name, price, qty, barcode, hasserialno, unitid, unitname, factor, discountcatid. Add **`partno`** |
 | **6519** balance offline | `GET nsbase/getclients` | No `balance`. Optional: the app uses the ledger online, but shows "غير متاح" offline |
-| **6544** location on ERP Customers screen | `getclients` / ERP web | `getclients` has no `latitude`/`longitude`. Whether `updatelocation`/`addnew` save the coordinates was **not tested** (it writes real data). The web Customers screen was not reachable from here |
+| **6544** location on ERP Customers screen | `getclients` / ERP web | `getclients` has no `latitude`/`longitude`. Nothing in the API reads a customer's coordinates back. Confirm in the database / web screen that test customer 2101000256 has them |
+
+## Location write test (approved, throwaway customer)
+- `POST fastcustomers/addnew` with the app's exact body plus `latitude: 30.0444196`, `longitude: 31.2357116` (numbers):
+  HTTP 200, customer created as **`2101000256` «TEST CLAUDE - احذف 2026-12-27»** (ns_fay). No id is returned (`docno: 0`).
+- `POST fastcustomers/updatelocation` with numbers → **400** "could not be converted to System.String".
+  **App bug: the location screen's save always failed.** Fixed in `550ff9d`: the app now sends strings.
+  With strings `29.9792345` / `31.1342019` → HTTP 200.
+- `GET fastcustomers/getlocation` ignores the id. It returns the user's own settings (userName, printer names), not
+  a customer's location.
+- **Backend team:** check that customer 2101000256 has 29.9792345, 31.1342019 (the updatelocation value). Then
+  **delete that test customer**: there is no delete endpoint in the app API.
 
 ## Please confirm
 - **5263:** is `dontsavegreatersaledis` the option "لا يمكن وضع نسبة خصم أكبر من خصم البيع"?
