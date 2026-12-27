@@ -17,9 +17,10 @@ class CustomerLocationRepoImpl {
         'Authorization': 'Bearer ${MyApp.token}'
       },
       body: jsonEncode({
-        "id": customerId,
-        "latitude": latitude,
-        "longitude": longitude,
+        "id": customerId.trim(),
+        // The API binds these as strings: a JSON number is rejected with 400.
+        "latitude": latitude.toString(),
+        "longitude": longitude.toString(),
       }),
     );
 
