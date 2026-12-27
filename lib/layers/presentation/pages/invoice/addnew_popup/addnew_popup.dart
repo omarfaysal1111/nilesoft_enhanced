@@ -245,7 +245,7 @@ class _AddnewPopupState extends State<AddnewPopup> {
     try {
       final CustomersRepoImpl repo = CustomersRepoImpl();
       return await repo.getCustomerById(
-        id: int.parse(initial!.id!),
+        id: int.parse(initial!.id!.trim()),
         tableName: DatabaseConstants.customersTable,
       );
     } catch (_) {

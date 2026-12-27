@@ -25,4 +25,11 @@ void main() {
   test('unknown shape falls back to device', () {
     expect(LastSaleLookup.parseServerResponse('{"message":"error"}'), isNull);
   });
+  test('live API answers (2026-12-27)', () {
+    final found = LastSaleLookup.parseServerResponse(
+        '{"found":true,"docdate":"2026-06-01","docno":"2000361"}')!;
+    expect(found.message, 'تم بيع بتاريخ 2026-06-01 وفاتورة رقم 2000361');
+    expect(LastSaleLookup.parseServerResponse('{"found":false}')!.message,
+        'لم يتم بيع هذا الصنف سابقا');
+  });
 }

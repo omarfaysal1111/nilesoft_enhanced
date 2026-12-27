@@ -24,7 +24,7 @@ class CustomersRepoImpl implements CustomerRepo {
       {required CustomersModel customer, required String tableName}) async {
     DatabaseConstants.startDB(_databaseHelper);
     await _databaseHelper.updateRecord(
-        customer, tableName, int.parse(customer.id!));
+        customer, tableName, int.parse(customer.id!.trim()));
   }
 
   @override

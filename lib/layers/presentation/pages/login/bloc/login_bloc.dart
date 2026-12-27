@@ -121,8 +121,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
                 }
               }
               // ERP option: "لا يمكن وضع نسبة خصم أكبر من خصم البيع".
+              // The live API already sends it as `dontsavegreatersaledis`.
               limitDisToCustomerDis = SettingsModel.parseSettingFlag(
-                  mysetting["limitdistocustdis"] ??
+                  mysetting["dontsavegreatersaledis"] ??
+                      mysetting["limitdistocustdis"] ??
                       mysetting["LimitDisToCustDis"] ??
                       mysetting["nodisgreaterthansalesdis"] ??
                       mysetting["NoDisGreaterThanSalesDis"]);

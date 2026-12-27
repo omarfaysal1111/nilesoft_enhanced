@@ -35,7 +35,8 @@ class SalesDiscountLimit {
   /// Latest customer row from SQLite (falls back to [fallback]).
   static Future<CustomersModel?> loadCustomer(String? id,
       {CustomersModel? fallback}) async {
-    final int? parsed = int.tryParse(id ?? '');
+    // The API pads customer ids with spaces ("1000001      ").
+    final int? parsed = int.tryParse((id ?? '').trim());
     if (parsed == null) return fallback;
     try {
       return await CustomersRepoImpl().getCustomerById(
