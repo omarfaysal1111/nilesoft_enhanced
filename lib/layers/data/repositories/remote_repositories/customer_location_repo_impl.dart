@@ -28,5 +28,11 @@ class CustomerLocationRepoImpl {
       throw Exception(
           "Failed to update customer location: ${response.statusCode}");
     }
+
+    // HTTP 200 only means the server answered; `message` 0 means it was saved.
+    final dynamic body = jsonDecode(response.body);
+    if (body is! Map<String, dynamic> || body['message'] != 0) {
+      throw Exception("Customer location was not saved by the server");
+    }
   }
 }

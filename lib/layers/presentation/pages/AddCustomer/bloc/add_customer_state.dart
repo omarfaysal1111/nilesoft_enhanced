@@ -4,7 +4,11 @@ class AddCustomerState {}
 
 class AddCustomerInit extends AddCustomerState {}
 
-class AddCustomerFailed extends AddCustomerState {}
+class AddCustomerFailed extends AddCustomerState {
+  /// Arabic text shown to the rep.
+  final String message;
+  AddCustomerFailed({required this.message});
+}
 
 class AddCustomerSucc extends AddCustomerState {
   final String msg;

@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
 import 'package:nilesoft_erp/layers/data/repositories/local_repositories/local_areas_repo_impl.dart';
 import 'package:nilesoft_erp/layers/data/repositories/remote_repositories/add_customer_repo_impl.dart';
 import 'package:nilesoft_erp/layers/domain/models/baisc_response.dart';
@@ -54,6 +57,8 @@ class AddCustomerBloc extends Bloc<AddCustomerEvent, AddCustomerState> {
 
   Future<void> _onAddCustomer(
       OnAddCustomer event, Emitter<AddCustomerState> emit) async {
+    // Restored after a failure so the form (and what the rep typed) stays on screen.
+    final AddCustomerState formState = state;
     try {
       AddCustomerRepoImpl addCustomerRepoImpl = AddCustomerRepoImpl();
       ResponseModel res =
@@ -61,9 +66,51 @@ class AddCustomerBloc extends Bloc<AddCustomerEvent, AddCustomerState> {
       if (kDebugMode) {
         print(res);
       }
-      emit(AddCustomerSucc(msg: res.message.toString()));
+      if (res.message == 0) {
+        emit(AddCustomerSucc(msg: res.message.toString()));
+        return;
+      }
+      emit(AddCustomerFailed(message: rejectionMessage(res.myerrorList)));
     } catch (e) {
-      //  emit(AddCustomerError(message: "Failed to add customer: $e"));
+      if (kDebugMode) {
+        print("Add customer failed: $e");
+      }
+      emit(AddCustomerFailed(message: exceptionMessage(e)));
     }
+    emit(formState);
+  }
+
+  /// Reason sent by `fastcustomers/addnew` when it refuses the customer.
+  static String rejectionMessage(List<dynamic>? errors) {
+    final List<String> reasons = [];
+    for (final dynamic error in errors ?? const []) {
+      if (error is! Map) continue;
+      final String code = (error['errCode'] ?? '').toString().trim();
+      if (code == 'myNameIsRepeated') {
+        reasons.add("اسم العميل مكرر");
+      } else if (code == 'myNoName') {
+        reasons.add("من فضلك اكتب اسم العميل");
+      } else if (code.isNotEmpty) {
+        reasons.add(code);
+      }
+    }
+    if (reasons.isEmpty) {
+      return "حدث خطأ في الخادم، لم يتم حفظ العميل";
+    }
+    return reasons.join(" - ");
+  }
+
+  static String exceptionMessage(Object e) {
+    if (e is SocketException) {
+      return "لا يوجد اتصال، لم يتم حفظ العميل";
+    }
+    if (e is http.ClientException) {
+      // The request may have reached the server before the connection dropped.
+      return "انقطع الاتصال أثناء الحفظ، حدّث البيانات وتأكد من العميل قبل إعادة المحاولة";
+    }
+    if (e.toString().contains("401")) {
+      return "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى";
+    }
+    return "حدث خطأ في الخادم، لم يتم حفظ العميل";
   }
 }

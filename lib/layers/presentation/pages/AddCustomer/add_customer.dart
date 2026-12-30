@@ -61,26 +61,25 @@ class AddCustomer extends StatelessWidget {
             phone.text = "";
             address.text = "";
             responsiblePerson.text = "";
-            if (state.msg == "0") {
-              SchedulerBinding.instance.addPostFrameCallback((_) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("تمت اضافة العميل"),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              });
-              Navigator.pop(context);
-            } else {
-              SchedulerBinding.instance.addPostFrameCallback((_) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("اسم العميل مكرر"),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              });
-            }
+            SchedulerBinding.instance.addPostFrameCallback((_) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("تمت اضافة العميل"),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            });
+            Navigator.pop(context);
+          }
+
+          // Not saved: show the reason and keep what the rep typed.
+          if (state is AddCustomerFailed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                duration: const Duration(seconds: 4),
+              ),
+            );
           }
 
           if (state is AreasLoaded) {
@@ -89,6 +88,7 @@ class AddCustomer extends StatelessWidget {
             selectedGov = state.selectedGov;
           }
         },
+        buildWhen: (previous, current) => current is! AddCustomerFailed,
         builder: (BuildContext context, AddCustomerState state) {
           if (state is AreasLoaded) {
             return Directionality(

@@ -39,9 +39,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         await itemlocal.deleteAllItems(tableName: DatabaseConstants.itemsTable);
         await itemlocal.addAllItems(
             items: items, tableName: DatabaseConstants.itemsTable);
+        // Download first: a lost connection must not leave the rep without customers.
+        List<CustomersModel> customers = await customersRepo.getAllCustomers();
         await customerlocal.deleteAllCustomers(
             tableName: DatabaseConstants.customersTable);
-        List<CustomersModel> customers = await customersRepo.getAllCustomers();
         await customerlocal.addAllCustomers(
             customers: customers, tableName: DatabaseConstants.customersTable);
         AreasRepoModelImpl areasRepoModelImpl = AreasRepoModelImpl();
